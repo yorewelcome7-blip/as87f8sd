@@ -1,0 +1,22 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: "1.21.11", api: "0.141.7+1.21.11" }
+          - { mc: "1.21.4", api: "0.119.4+1.21.4" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.9.4" }
+      - run: unzip -o schoolvisuals-mod-stage2.zip -d proj
+      - run: gradle -p proj build -Pminecraft_version=${{ matrix.mc }} -Pfabric_api_version=${{ matrix.api }}
+      - run: unzip -l proj/build/libs/*[0-9].jar | grep fabric.mod.json
+      - uses: actions/upload-artifact@v4
+        with: { name: "schoolvisuals-${{ matrix.mc }}", path: proj/build/libs/*.jar }
